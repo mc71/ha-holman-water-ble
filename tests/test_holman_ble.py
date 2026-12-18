@@ -184,6 +184,25 @@ class TestHolmanBLE:
 
     @pytest.mark.asyncio
     @patch("custom_components.holman_water_ble.holman_ble.establish_connection")
+    async def test_stop_watering_with_duration(
+        self, mock_establish, mock_device, mock_client
+    ):
+        """Test stopping watering while preserving manual duration bytes."""
+        mock_establish.return_value = mock_client
+
+        ble = HolmanBLE(mock_device)
+        await ble.connect()
+        result = await ble.stop_watering(zone=1, duration_minutes=15)
+
+        assert result is True
+        mock_client.write_gatt_char.assert_called_with(
+            "0000F006-0000-1000-8000-00805F9B34FB",
+            bytes([0x00, 0x00, 0x00, 0x0F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]),
+            response=True,
+        )
+
+    @pytest.mark.asyncio
+    @patch("custom_components.holman_water_ble.holman_ble.establish_connection")
     async def test_unpair(self, mock_establish, mock_device, mock_client):
         """Test unpairing."""
         mock_establish.return_value = mock_client

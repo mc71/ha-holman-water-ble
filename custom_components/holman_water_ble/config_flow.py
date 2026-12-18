@@ -12,9 +12,12 @@ from homeassistant.components.bluetooth import (
     async_discovered_service_info,
 )
 from homeassistant.const import CONF_MAC
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 
 from .const import (
+    CONF_CLEAR_SCHEDULES,
+    DEFAULT_CLEAR_SCHEDULES,
     DEFAULT_DEVICE_NAME,
     DEVICE_TYPE_MAP,
     DOMAIN,
@@ -29,6 +32,14 @@ class HolmanWaterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for Holman Water BLE."""
 
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: config_entries.ConfigEntry,
+    ) -> HolmanWaterOptionsFlow:
+        """Return the options flow handler."""
+        return HolmanWaterOptionsFlow()
 
     def __init__(self) -> None:
         """Initialize the config flow."""
@@ -306,3 +317,29 @@ class HolmanWaterConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 name = info.name or DEFAULT_DEVICE_NAME
                 discovered[info.address] = f"{name} ({info.address})"
         return discovered
+
+
+class HolmanWaterOptionsFlow(config_entries.OptionsFlow):
+    """Handle options flow for Holman Water BLE."""
+
+    async def async_step_init(
+        self, user_input: Optional[dict[str, Any]] = None
+    ) -> FlowResult:
+        """Manage the integration options."""
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+
+        current_clear = self.config_entry.options.get(
+            CONF_CLEAR_SCHEDULES, DEFAULT_CLEAR_SCHEDULES
+        )
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_CLEAR_SCHEDULES, default=current_clear
+                    ): bool,
+                }
+            ),
+        )

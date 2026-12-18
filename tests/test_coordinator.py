@@ -232,6 +232,39 @@ class TestHolmanWaterCoordinator:
         assert info.voltage_dc == 5.2
         assert coordinator.device_info is not None
         assert coordinator.device_info.firmware_version == 3
+        mock_client.clear_schedules.assert_not_called()
+        mock_client.set_current_time.assert_called_once()
+
+    @pytest.mark.asyncio
+    @patch("custom_components.holman_water_ble.coordinator.HolmanBLE")
+    async def test_read_diagnostics_clears_schedules_when_enabled(
+        self, mock_holman_ble_cls, coordinator
+    ):
+        """Test reading diagnostics clears schedules only when enabled."""
+        mock_client = MagicMock()
+        mock_client.connect = AsyncMock(return_value=True)
+        mock_client.authenticate = AsyncMock(return_value=True)
+        mock_client.read_device_info = AsyncMock(return_value=DeviceInfo(
+            firmware_version=3,
+            protocol_version=2,
+            device_type=100,
+            voltage_dc=5.2,
+        ))
+        mock_client.clear_schedules = AsyncMock(return_value=True)
+        mock_client.set_current_time = AsyncMock(return_value=True)
+        mock_client.disconnect = AsyncMock()
+        mock_holman_ble_cls.return_value = mock_client
+
+        coordinator._passcode_store.set("AA:BB:CC:DD:EE:FF", 12345)
+        coordinator.set_clear_schedules(True)
+
+        info = await coordinator.read_diagnostics()
+
+        assert info is not None
+        mock_client.clear_schedules.assert_called_once_with(
+            coordinator.device_config.total_zones
+        )
+        mock_client.set_current_time.assert_called_once()
 
     @pytest.mark.asyncio
     @patch("custom_components.holman_water_ble.coordinator.HolmanBLE")
@@ -277,7 +310,7 @@ class TestHolmanWaterCoordinator:
         result = await coordinator.stop_watering(zone=1)
 
         assert result is True
-        mock_client.stop_watering.assert_called_once_with(1)
+        mock_client.stop_watering.assert_called_once_with(1, 10)
         # Watering should skip housekeeping
         mock_client.clear_schedules.assert_not_called()
         mock_client.set_current_time.assert_not_called()

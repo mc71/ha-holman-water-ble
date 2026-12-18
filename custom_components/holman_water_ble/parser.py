@@ -125,11 +125,15 @@ def build_watering_start(zone: int, duration_minutes: int) -> bytes:
     return bytes(packet)
 
 
-def build_watering_stop(zone: int) -> bytes:
+def build_watering_stop(
+    zone: int, duration_minutes: int | None = None
+) -> bytes:
     """Build a 10-byte watering stop packet.
 
     Args:
         zone: 1-based zone number.
+        duration_minutes: Optional duration in minutes (1-1439) to preserve
+            in bytes 2-3 so onboard manual button run time is not zeroed.
 
     Returns:
         10-byte payload for the WATERING characteristic.
@@ -137,7 +141,14 @@ def build_watering_stop(zone: int) -> bytes:
     packet = bytearray(WATERING_PACKET_SIZE)
     packet[0] = 0  # bit 0 = 0 (stop)
     packet[1] = zone - 1  # 0-based zone index
-    # All other bytes = 0
+    if duration_minutes is not None:
+        clamped = max(
+            MIN_WATERING_DURATION_MINUTES,
+            min(int(duration_minutes), MAX_WATERING_DURATION_MINUTES),
+        )
+        hours, minutes = divmod(clamped, 60)
+        packet[2] = hours
+        packet[3] = minutes
     return bytes(packet)
 
 

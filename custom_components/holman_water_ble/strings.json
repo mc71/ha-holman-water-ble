@@ -34,6 +34,20 @@
       "no_devices_found": "No Holman Water BLE devices found nearby."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Holman Water BLE Options",
+        "description": "Configure how Home Assistant interacts with onboard device settings.",
+        "data": {
+          "clear_schedules": "Clear onboard schedules on connect"
+        },
+        "data_description": {
+          "clear_schedules": "When enabled, wipes the tap's onboard schedules during diagnostics and health checks. Leave disabled to preserve the physical button and onboard programs."
+        }
+      }
+    }
+  },
   "entity": {
     "switch": {
       "valve": {

@@ -133,6 +133,20 @@ class TestBuildWatering:
         assert result[0] == 0x00
         assert result[1] == 0x07  # Zone 7 (0-based)
 
+    def test_build_watering_stop_preserves_duration(self):
+        """Test building a watering stop packet with preserved duration."""
+        assert build_watering_stop(zone=1, duration_minutes=15) == bytes(
+            [0x00, 0x00, 0x00, 0x0F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+        )
+        assert build_watering_stop(zone=1, duration_minutes=90) == bytes(
+            [0x00, 0x00, 0x01, 0x1E, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+        )
+
+    def test_build_watering_stop_clamps_out_of_range(self):
+        """Out-of-range durations on stop are clamped to 1..1439 minutes."""
+        assert build_watering_stop(zone=1, duration_minutes=5000)[2:4] == bytes([23, 59])
+        assert build_watering_stop(zone=1, duration_minutes=0)[2:4] == bytes([0, 1])
+
 
 class TestBuildProfile:
     """Tests for profile packet builders."""

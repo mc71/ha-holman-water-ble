@@ -133,7 +133,7 @@ async def test_watering_timer_forced_stop_is_sent(cls, coordinator):
         coordinator._watering_timers[1] = task
         await task
 
-    client.stop_watering.assert_awaited_once_with(1)
+    client.stop_watering.assert_awaited_once_with(1, 10)
     assert coordinator.is_watering(1) is False
 
 

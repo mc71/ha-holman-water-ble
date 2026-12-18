@@ -40,6 +40,10 @@ MAX_WATERING_DURATION_MINUTES = 1439  # 23 h 59 min, the official app's limit
 # to allow the device to finish its cycle before we check.
 WATERING_COMPLETION_MARGIN_SECONDS = 30
 
+# Options flow keys and defaults
+CONF_CLEAR_SCHEDULES = "clear_schedules"
+DEFAULT_CLEAR_SCHEDULES = False
+
 # Periodic health check defaults
 DEFAULT_POLL_INTERVAL_HOURS = 4
 MIN_POLL_INTERVAL_HOURS = 1

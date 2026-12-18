@@ -12,6 +12,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 from .const import (
+    CONF_CLEAR_SCHEDULES,
+    DEFAULT_CLEAR_SCHEDULES,
     DEFAULT_DEVICE_NAME,
     DEVICE_TYPE_MAP,
     DOMAIN,
@@ -105,6 +107,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass_config_dir=hass.config.path(),
         ble_device_callback=_current_ble_device,
         load_passcodes=False,
+        clear_schedules=entry.options.get(
+            CONF_CLEAR_SCHEDULES, DEFAULT_CLEAR_SCHEDULES
+        ),
     )
     # File I/O must not run in the event loop.
     await hass.async_add_executor_job(coordinator.load_passcodes)
@@ -167,10 +172,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
     )
 
+    # Listen for options updates
+    entry.async_on_unload(entry.add_update_listener(_async_update_options))
+
     # Register services
     _register_services(hass)
 
     return True
+
+
+async def _async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Update coordinator settings when options change."""
+    coordinator: HolmanWaterCoordinator | None = hass.data.get(DOMAIN, {}).get(
+        entry.entry_id
+    )
+    if coordinator is not None:
+        coordinator.set_clear_schedules(
+            entry.options.get(CONF_CLEAR_SCHEDULES, DEFAULT_CLEAR_SCHEDULES)
+        )
 
 
 def _register_device_in_registry(

@@ -330,11 +330,15 @@ class HolmanBLE:
             _LOGGER.error("Failed to start watering: %s", exc)
             return False
 
-    async def stop_watering(self, zone: int) -> bool:
+    async def stop_watering(
+        self, zone: int, duration_minutes: int | None = None
+    ) -> bool:
         """Stop manual watering for a specific zone.
 
         Args:
             zone: 1-based zone number.
+            duration_minutes: Optional duration in minutes to preserve in the
+                stop packet so onboard manual button run time is not zeroed.
 
         Returns:
             True if the write was successful.
@@ -343,7 +347,7 @@ class HolmanBLE:
             return False
 
         try:
-            packet = build_watering_stop(zone)
+            packet = build_watering_stop(zone, duration_minutes)
             # Use response=True — the device requires acknowledged writes
             # for the watering characteristic to process the command.
             await self._write_characteristic(CHAR_UUID_WATERING, packet, response=True)

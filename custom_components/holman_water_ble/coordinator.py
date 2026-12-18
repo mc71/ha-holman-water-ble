@@ -17,6 +17,7 @@ from typing import Any, Callable, Optional
 from bleak.backends.device import BLEDevice
 
 from .const import (
+    DEFAULT_CLEAR_SCHEDULES,
     DEFAULT_POLL_INTERVAL_HOURS,
     DEFAULT_WATERING_DURATION_MINUTES,
     DOMAIN,
@@ -46,6 +47,7 @@ class HolmanWaterCoordinator:
         hass_config_dir: str,
         ble_device_callback: Optional[Callable[[], Optional[BLEDevice]]] = None,
         load_passcodes: bool = True,
+        clear_schedules: bool = DEFAULT_CLEAR_SCHEDULES,
     ) -> None:
         """Initialize the coordinator.
 
@@ -77,6 +79,7 @@ class HolmanWaterCoordinator:
         self._available: bool = True
         self._poll_interval_hours: float = DEFAULT_POLL_INTERVAL_HOURS
         self._poll_task: Optional[asyncio.Task] = None
+        self._clear_schedules: bool = clear_schedules
         self._shutdown: bool = False
         self._background_tasks: set[asyncio.Task] = set()
 
@@ -137,6 +140,15 @@ class HolmanWaterCoordinator:
         """
         self._poll_interval_hours = hours
         self._restart_poll_task()
+
+    @property
+    def clear_schedules(self) -> bool:
+        """Whether onboard schedules are cleared during housekeeping."""
+        return self._clear_schedules
+
+    def set_clear_schedules(self, enabled: bool) -> None:
+        """Enable or disable clearing onboard schedules during housekeeping."""
+        self._clear_schedules = enabled
 
     def is_watering(self, zone: int) -> bool:
         """Check if a zone is currently watering.
@@ -471,8 +483,10 @@ class HolmanWaterCoordinator:
         # Cancel the timer regardless of BLE success
         self._cancel_watering_timer(zone)
 
+        duration = self.get_watering_duration(zone)
+
         async def _stop(client: HolmanBLE) -> bool:
-            return await client.stop_watering(zone)
+            return await client.stop_watering(zone, duration)
 
         result = await self._operate(_stop, skip_housekeeping=True)
         if result:
@@ -670,12 +684,13 @@ class HolmanWaterCoordinator:
                     )
                     return None
 
-        # Clear schedules and set time (best-effort, skip for watering)
+        # Sync time and optionally clear schedules (best-effort, skip for watering)
         if not skip_housekeeping:
-            try:
-                await client.clear_schedules(self._device_config.total_zones)
-            except Exception:
-                _LOGGER.debug("Failed to clear schedules (non-fatal)")
+            if self._clear_schedules:
+                try:
+                    await client.clear_schedules(self._device_config.total_zones)
+                except Exception:
+                    _LOGGER.debug("Failed to clear schedules (non-fatal)")
 
             try:
                 await client.set_current_time()
